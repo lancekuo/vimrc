@@ -1,7 +1,7 @@
 #!/bin/bash
 # statusline-wrapper.sh — Compose caveman badge + Claude Code context-usage gauge.
-# Reads Claude Code's statusLine JSON on stdin; calls caveman-statusline.sh
-# (which doesn't itself read stdin); appends a context-percentage chip.
+# Reads Claude Code's statusLine JSON on stdin; passes it to caveman-statusline.sh;
+# appends a context-percentage chip.
 
 set -u
 
@@ -19,8 +19,21 @@ file_mtime() {
     esac
 }
 
+# For caveman 5.1.0: badge script reads session_id from stdin and prints
+# [CAVEMAN] / [ULTRACAVE] / [MEGACAVE] / [CAVEMAN:<MODE>]; mapped to ⛏ icons below.
 CAVEMAN_HOOK="$HOME/.claude/plugins/marketplaces/caveman/src/hooks/caveman-statusline.sh"
-CAVEMAN=$([ -n "$CAVEMAN_HOOK" ] && bash "$CAVEMAN_HOOK" 2>/dev/null || true)
+CAVEMAN=$([ -f "$CAVEMAN_HOOK" ] && printf '%s' "$input" | bash "$CAVEMAN_HOOK" 2>/dev/null || true)
+CAVEMAN=$(printf '%s' "$CAVEMAN" | sed -E $'s/\033\\[[0-9;]*m//g')
+case "$CAVEMAN" in
+    "[CAVEMAN]") CAVEMAN="⛏" ;;
+    "[ULTRACAVE]") CAVEMAN="⛏⛏" ;;
+    "[MEGACAVE]") CAVEMAN="⛏⛏⛏" ;;
+    "[CAVEMAN:"*"]")
+        CAVEMAN_SUB=${CAVEMAN#"[CAVEMAN:"}
+        CAVEMAN="⛏ $(printf '%s' "${CAVEMAN_SUB%"]"}" | tr '[:upper:]' '[:lower:]')"
+        ;;
+esac
+[ -n "$CAVEMAN" ] && CAVEMAN=$'\033[38;5;172m'"$CAVEMAN"
 
 MODEL=$(echo "$input" | jq -r '.model.display_name')
 DIR=$(echo "$input" | jq -r '.workspace.current_dir')
