@@ -2,7 +2,8 @@
   "apiKeyHelper": "source ~/.claude/.env && echo $ANTHROPIC_API_KEY",
   "cleanupPeriodDays": 365,
   "env": {
-    "CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS": "1"
+    "CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS": "1",
+    "ARCHIFY_UPDATE_CHECK_DISABLED": "1"
   },
   "attribution": {
     "commit": "",
